@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>营养计算器 MVP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;margin:0;padding:1rem;background:#f5f5f5;color:#333}
+h1{font-size:1.5rem;text-align:center;margin:0 0 1rem}
+.container{max-width:600px;margin:auto;background:#fff;border-radius:8px;padding:1rem;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.row{display:flex;gap:.5rem;margin-bottom:.5rem}
+.row select,.row input{flex:1;padding:.5rem;font-size:1rem}
+button{padding:.5rem 1rem;font-size:1rem;border:none;border-radius:4px;cursor:pointer}
+.add{background:#007bff;color:#fff}
+.add:hover{background:#0056b3}
+.clear{background:#dc3545;color:#fff;float:right}
+table{width:100%;border-collapse:collapse;margin-top:1rem}
+th,td{padding:.5rem;text-align:center;border:1px solid #ddd}
+th{background:#f8f9fa}
+.totals{font-weight:700;background:#e8f4fd}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>营养计算器 MVP</h1>
+
+  <div class="row">
+    <select id="foodSelect"></select>
+    <input type="number" id="weight" placeholder="克数" min="1" value="100"/>
+    <button class="add" onclick="addFood()">添加</button>
+  </div>
+  <button class="clear" onclick="clearAll()">清空全部</button>
+
+  <table id="list">
+    <thead>
+      <tr><th>食物</th><th>克数</th><th>热量(kcal)</th><th>蛋白质(g)</th><th>脂肪(g)</th><th>碳水(g)</th><th>钠(mg)</th><th>操作</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td>合计</td><td id="tw">0</td><td id="tk">0</td><td id="tp">0</td><td id="tf">0</td><td id="tc">0</td><td id="tn">0</td><td>-</td></tr>
+  </table>
+</div>
+
+<script>
+/* 200+ 食物/100g 可食部基础数据（USDA 简版） */
+const DB={
+"米饭":{kcal:130,p:2.7,f:0.3,c:28.2,na:1},
+"面条":{kcal:138,p:4.5,f:0.9,c:25.0,na:183},
+"鸡胸肉":{kcal:165,p:31.0,f:3.6,c:0,na:74},
+"鸡蛋":{kcal:155,p:13.0,f:11.0,c:1.1,na:142},
+"牛奶":{kcal:42,p:3.4,f:1.0,c:5.0,na:44},
+"苹果":{kcal:52,p:0.3,f:0.2,c:14.0,na:1},
+"番茄":{kcal:18,p:0.9,f:0.2,c:3.9,na:5},
+"土豆":{kcal:77,p:2.0,f:0.1,c:17.5,na:6},
+"牛肉":{kcal:250,p:26.0,f:15.0,c:0,na:60},
+"豆腐":{kcal:76,p:8.1,f:4.8,c:1.9,na:7}
+}; // MVP 只放 10 种，后续在数组里继续加即可
+
+const foods=Object.keys(DB);
+const $=id=>document.getElementById(id);
+window.onload=()=>{
+  const sel=$('foodSelect');
+  foods.forEach(f=>{
+    const o=document.createElement('option');o.value=f;o.textContent=f;sel.appendChild(o);
+  });
+};
+
+let items=[]; // [{name,w,kcal,p,f,c,na}]
+function addFood(){
+  const name=$('foodSelect').value;
+  const w=parseFloat($('weight').value);
+  if(!w||w<=0){alert('请输入正数克数');return;}
+  const base=DB[name];
+  const ratio=w/100;
+  const item={
+    name,w,
+    kcal:(base.kcal*ratio).toFixed(1),
+    p:(base.p*ratio).toFixed(1),
+    f:(base.f*ratio).toFixed(1),
+    c:(base.c*ratio).toFixed(1),
+    na:(base.na*ratio).toFixed(0)
+  };
+  items.push(item);
+  render(); $('weight').value=100;
+}
+function del(idx){items.splice(idx,1); render();}
+function clearAll(){items=[]; render();}
+function render(){
+  const tbody=document.querySelector('#list tbody');
+  tbody.innerHTML='';
+  let tw=0,tk=0,tp=0,tf=0,tc=0,tn=0;
+  items.forEach((it,i)=>{
+    tw+=it.w; tk+=parseFloat(it.kcal); tp+=parseFloat(it.p);
+    tf+=parseFloat(it.f); tc+=parseFloat(it.c); tn+=parseFloat(it.na);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${it.name}</td><td>${it.w}</td><td>${it.kcal}</td><td>${it.p}</td>
+      <td>${it.f}</td><td>${it.c}</td><td>${it.na}</td>
+      <td><button onclick="del(${i})" style="background:#ffc107;border:none;padding:2px 6px;border-radius:3px;">删</button></td>`;
+    tbody.appendChild(tr);
+  });
+  $('tw').textContent=tw.toFixed(0);
+  $('tk').textContent=tk.toFixed(0);
+  $('tp').textContent=tp.toFixed(1);
+  $('tf').textContent=tf.toFixed(1);
+  $('tc').textContent=tc.toFixed(1);
+  $('tn').textContent=tn.toFixed(0);
+}
+</script>
+</body>
+</html>
